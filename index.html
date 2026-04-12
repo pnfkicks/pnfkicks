@@ -2537,11 +2537,42 @@
 
   // ── VIP Email ──
   function joinVip() {
-    const v = document.getElementById('eInput').value;
-    if(!v || !v.includes('@')) {
-      document.getElementById('eInput').style.borderColor = '#7ec95a';
+    var emailEl = document.getElementById('eInput');
+    var v = emailEl ? emailEl.value.trim() : '';
+    if (!v || !v.includes('@')) {
+      if (emailEl) emailEl.style.borderColor = '#e05c2a';
       return;
     }
+
+    var payload = JSON.stringify({
+      data: {
+        type: 'subscription',
+        attributes: {
+          profile: {
+            data: {
+              type: 'profile',
+              attributes: { email: v }
+            }
+          }
+        },
+        relationships: {
+          list: {
+            data: { type: 'list', id: 'SVdcBP' }
+          }
+        }
+      }
+    });
+
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', 'https://a.klaviyo.com/client/subscriptions/?company_id=XwsxRi', true);
+    xhr.setRequestHeader('content-type', 'application/json');
+    xhr.setRequestHeader('revision', '2024-10-15');
+    xhr.onreadystatechange = function() {
+      if (xhr.readyState !== 4) return;
+      console.log('Klaviyo status:', xhr.status, xhr.responseText);
+    };
+    xhr.send(payload);
+
     document.getElementById('emailBox').innerHTML = `
       <div style="text-align:center;padding:28px 0">
         <div style="font-size:44px;margin-bottom:12px">🌿</div>
