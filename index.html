@@ -3589,68 +3589,62 @@ function joinVipSub() {
   emailEl.disabled = true;
   if (btn) { btn.disabled = true; btn.textContent = 'Joining...'; }
 
-  // ── Klaviyo Subscribe via JSONP (no CORS issues) ──────────────────────────
-  var KLAVIYO_LIST_ID = 'SVdcBP';
-  var KLAVIYO_API_KEY = 'pk_594865270425f22f188ffb1b3d3a4954f5';
+  // ── Klaviyo Client Subscriptions API v3 ──────────────────────────────────
+  var COMPANY_ID  = 'XwsxRi';   // public Site ID
+  var LIST_ID     = 'SVdcBP';
 
-  var data = {
-    token: KLAVIYO_API_KEY,
-    properties: {
-      '$email': emailVal,
-      'Source': 'PnfKicks VIP Signup'
+  var payload = {
+    data: {
+      type: 'subscription',
+      attributes: {
+        profile: {
+          data: {
+            type: 'profile',
+            attributes: {
+              email: emailVal,
+              properties: { source: 'PnfKicks VIP Signup' }
+            }
+          }
+        },
+        subscriptions: {
+          email: {
+            marketing: { consent: 'SUBSCRIBED' }
+          }
+        }
+      },
+      relationships: {
+        list: {
+          data: { type: 'list', id: LIST_ID }
+        }
+      }
     }
   };
 
-  // Klaviyo's client-side subscribe endpoint (no server needed)
-  var encoded = btoa(JSON.stringify(data));
-  var url = 'https://a.klaviyo.com/api/identify?data=' + encoded;
-
-  // First: identify the profile, then subscribe to the list
-  var identifyScript = document.createElement('script');
-  identifyScript.src = url;
-  identifyScript.onload = function() {
-    // Now add to VIP list
-    var listData = {
-      token: KLAVIYO_API_KEY,
-      list_id: KLAVIYO_LIST_ID,
-      profiles: [{ email: emailVal }]
-    };
-    var listEncoded = btoa(JSON.stringify(listData));
-    var listUrl = 'https://a.klaviyo.com/api/subscribe?data=' + listEncoded;
-
-    var subScript = document.createElement('script');
-    subScript.src = listUrl;
-    subScript.onload = function() {
-      // Success!
+  fetch('https://a.klaviyo.com/client/subscriptions/?company_id=' + COMPANY_ID, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'revision': '2023-12-15'
+    },
+    body: JSON.stringify(payload)
+  })
+  .then(function(res) {
+    // Klaviyo returns 202 Accepted on success (no body)
+    if (res.ok || res.status === 202) {
       if (msg) msg.style.display = 'block';
       if (btn) { btn.textContent = 'Joined ✓'; btn.style.background = '#1a5c0d'; }
-    };
-    subScript.onerror = function() {
-      // Show success anyway — Klaviyo JSONP often fires onerror even on success
-      if (msg) msg.style.display = 'block';
-      if (btn) { btn.textContent = 'Joined ✓'; btn.style.background = '#1a5c0d'; }
-    };
-    document.head.appendChild(subScript);
-  };
-  identifyScript.onerror = function() {
-    // Klaviyo may fire onerror even on success — proceed to subscribe step
-    var listData = {
-      token: KLAVIYO_API_KEY,
-      list_id: KLAVIYO_LIST_ID,
-      profiles: [{ email: emailVal }]
-    };
-    var listEncoded = btoa(JSON.stringify(listData));
-    var listUrl = 'https://a.klaviyo.com/api/subscribe?data=' + listEncoded;
-
-    var subScript = document.createElement('script');
-    subScript.src = listUrl;
-    subScript.onload = subScript.onerror = function() {
-      if (msg) msg.style.display = 'block';
-      if (btn) { btn.textContent = 'Joined ✓'; btn.style.background = '#1a5c0d'; }
-    };
-    document.head.appendChild(subScript);
-  };
-  document.head.appendChild(identifyScript);
+    } else {
+      // Re-enable on failure so they can retry
+      emailEl.disabled = false;
+      if (btn) { btn.disabled = false; btn.textContent = 'Get Access →'; }
+      emailEl.style.borderColor = '#e05c2a';
+    }
+  })
+  .catch(function() {
+    emailEl.disabled = false;
+    if (btn) { btn.disabled = false; btn.textContent = 'Get Access →'; }
+    emailEl.style.borderColor = '#e05c2a';
+  });
 }
 
 // ── Join form submit ─────────────────────────────────────────────────────────
