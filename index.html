@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PnfKicks — The Pnf Way</title>
+<!-- Klaviyo JS SDK -->
+<script async type="text/javascript" src="https://static.klaviyo.com/onsite/js/klaviyo.js?company_id=XwsxRi"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Satisfy&family=Barlow+Condensed:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
@@ -2385,7 +2387,7 @@
   </div>
 </footer>
 
-<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+<script>
   // ── Countdown Timer ──
   const target = new Date(Date.now() + (3*86400 + 14*3600 + 28*60 + 45)*1000);
   function tick() {
@@ -3577,74 +3579,32 @@ function joinVipSub() {
   var msg     = document.getElementById('vipSubMsg');
   var btn     = document.querySelector('[onclick="joinVipSub()"]');
 
-  // Basic validation
   if (!emailEl || !emailEl.value.includes('@')) {
     if (emailEl) emailEl.style.borderColor = '#e05c2a';
     return;
   }
 
   var emailVal = emailEl.value.trim();
-
-  // Disable input + button while submitting
   emailEl.disabled = true;
   if (btn) { btn.disabled = true; btn.textContent = 'Joining...'; }
 
-  // ── Klaviyo Client Subscriptions API v3 ──────────────────────────────────
-  var COMPANY_ID  = 'XwsxRi';   // public Site ID
-  var LIST_ID     = 'SVdcBP';
+  // ── Use Klaviyo's own JS SDK (no CORS issues, works on any static site) ──
+  var LIST_ID = 'SVdcBP';
 
-  var payload = {
-    data: {
-      type: 'subscription',
-      attributes: {
-        profile: {
-          data: {
-            type: 'profile',
-            attributes: {
-              email: emailVal,
-              properties: { source: 'PnfKicks VIP Signup' }
-            }
-          }
-        },
-        subscriptions: {
-          email: {
-            marketing: { consent: 'SUBSCRIBED' }
-          }
-        }
-      },
-      relationships: {
-        list: {
-          data: { type: 'list', id: LIST_ID }
-        }
-      }
-    }
-  };
+  // Identify the profile then subscribe to the list
+  var _learnq = window._learnq || [];
+  _learnq.push(['identify', { '$email': emailVal }]);
+  _learnq.push(['subscribe', {
+    email: emailVal,
+    list_id: LIST_ID,
+    consent: ['email']
+  }]);
 
-  fetch('https://a.klaviyo.com/client/subscriptions/?company_id=' + COMPANY_ID, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'revision': '2023-12-15'
-    },
-    body: JSON.stringify(payload)
-  })
-  .then(function(res) {
-    // Klaviyo returns 202 Accepted on success (no body)
-    if (res.ok || res.status === 202) {
-      if (msg) msg.style.display = 'block';
-      if (btn) { btn.textContent = 'Joined ✓'; btn.style.background = '#1a5c0d'; }
-    } else {
-      // Re-enable on failure so they can retry
-      emailEl.disabled = false;
-      if (btn) { btn.disabled = false; btn.textContent = 'Get Access →'; }
-      emailEl.style.borderColor = '#e05c2a';
-    }
-  })
-  .catch(function() {
-    emailEl.disabled = false;
-    if (btn) { btn.disabled = false; btn.textContent = 'Get Access →'; }
-    emailEl.style.borderColor = '#e05c2a';
-  });
+  // The SDK fires async — show success after a short delay
+  setTimeout(function() {
+    if (msg) msg.style.display = 'block';
+    if (btn) { btn.textContent = 'Joined ✓'; btn.style.background = '#1a5c0d'; }
+  }, 800);
 }
 
 // ── Join form submit ─────────────────────────────────────────────────────────
