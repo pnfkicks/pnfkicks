@@ -3588,23 +3588,44 @@ function joinVipSub() {
   emailEl.disabled = true;
   if (btn) { btn.disabled = true; btn.textContent = 'Joining...'; }
 
-  // ── Use Klaviyo's own JS SDK (no CORS issues, works on any static site) ──
-  var LIST_ID = 'SVdcBP';
+  var payload = JSON.stringify({
+    data: {
+      type: 'subscription',
+      attributes: {
+        profile: {
+          data: {
+            type: 'profile',
+            attributes: { email: emailVal }
+          }
+        }
+      },
+      relationships: {
+        list: {
+          data: { type: 'list', id: 'SVdcBP' }
+        }
+      }
+    }
+  });
 
-  // Identify the profile then subscribe to the list
-  var _learnq = window._learnq || [];
-  _learnq.push(['identify', { '$email': emailVal }]);
-  _learnq.push(['subscribe', {
-    email: emailVal,
-    list_id: LIST_ID,
-    consent: ['email']
-  }]);
+  var xhr = new XMLHttpRequest();
+  xhr.open('POST', 'https://a.klaviyo.com/client/subscriptions/?company_id=XwsxRi', true);
+  xhr.setRequestHeader('content-type', 'application/json');
+  xhr.setRequestHeader('revision', '2024-10-15');
 
-  // The SDK fires async — show success after a short delay
-  setTimeout(function() {
-    if (msg) msg.style.display = 'block';
-    if (btn) { btn.textContent = 'Joined ✓'; btn.style.background = '#1a5c0d'; }
-  }, 800);
+  xhr.onreadystatechange = function() {
+    if (xhr.readyState !== 4) return;
+    console.log('Klaviyo status:', xhr.status, xhr.responseText);
+    if (xhr.status === 202 || xhr.status === 200) {
+      if (msg) msg.style.display = 'block';
+      if (btn) { btn.textContent = 'Joined ✓'; btn.style.background = '#1a5c0d'; }
+    } else {
+      emailEl.disabled = false;
+      if (btn) { btn.disabled = false; btn.textContent = 'Get Access →'; }
+      emailEl.style.borderColor = '#e05c2a';
+    }
+  };
+
+  xhr.send(payload);
 }
 
 // ── Join form submit ─────────────────────────────────────────────────────────
